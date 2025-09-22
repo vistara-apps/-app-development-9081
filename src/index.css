@@ -3,58 +3,42 @@
 @tailwind utilities;
 
 :root {
-  --primary: hsl(210 40% 40%);
-  --accent: hsl(160 60% 50%);
-  --bg: hsl(210 30% 10%);
-  --surface: hsl(210 30% 15%);
-  --text: hsl(0 0% 90%);
+  --color-primary: hsl(210, 40%, 40%);
+  --color-accent: hsl(160, 60%, 50%);
+  --color-surface: hsl(210, 30%, 15%);
+  --color-background: hsl(210, 30%, 10%);
+  --color-text: hsl(0, 0%, 90%);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
+  min-height: 100vh;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
+.weather-gradient {
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
 }
 
-::-webkit-scrollbar-track {
-  background: var(--surface);
+.glass-effect {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--primary);
-  border-radius: 3px;
+.activity-icon {
+  transition: transform 0.2s ease-in-out;
 }
 
-/* Animation utilities */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out;
-}
-
-/* Weather card gradients */
-.weather-sunny {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-}
-
-.weather-cloudy {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-}
-
-.weather-rainy {
-  background: linear-gradient(135deg, #667db6 0%, #0082c8 100%);
-}
-
-.weather-default {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.activity-icon:hover {
+  transform: scale(1.1);
 }

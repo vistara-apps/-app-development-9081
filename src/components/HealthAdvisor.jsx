@@ -1,176 +1,219 @@
-import { AlertTriangle, CheckCircle, Info, Heart, Lungs, Sun } from 'lucide-react';
-import { useUserStore } from '../store/userStore';
+import React, { useState } from 'react';
+import { WeatherCard } from './WeatherCard';
+import { AlertTriangle, Shield, Heart, Eye, Lungs, Sun } from 'lucide-react';
 
-export default function HealthAdvisor({ variant = 'recommendation', weatherData }) {
-  const { healthProfile, subscriptionTier } = useUserStore();
+export function HealthAdvisor({ weatherData, userPreferences, onUpgradeClick }) {
+  const [selectedCondition, setSelectedCondition] = useState('allergies');
 
-  const generateHealthAdvice = () => {
-    const advice = [];
-    
-    if (!weatherData) return advice;
+  const healthConditions = [
+    { id: 'allergies', name: 'Allergies', icon: Eye },
+    { id: 'asthma', name: 'Asthma', icon: Lungs },
+    { id: 'skin', name: 'Skin Sensitivity', icon: Sun },
+    { id: 'heart', name: 'Heart Condition', icon: Heart },
+  ];
 
-    // UV Index recommendations
-    if (weatherData.uvIndex >= 6) {
-      advice.push({
-        type: 'warning',
-        icon: Sun,
-        title: 'High UV Index',
-        message: 'Apply SPF 30+ sunscreen and wear protective clothing. UV levels are harmful.',
-        severity: 'high'
-      });
+  const getHealthAdvice = (condition) => {
+    if (!weatherData) return { level: 'unknown', advice: 'No weather data available' };
+
+    const temp = weatherData.main?.temp || 20;
+    const humidity = weatherData.main?.humidity || 50;
+    const wind = weatherData.wind?.speed || 0;
+
+    switch (condition) {
+      case 'allergies':
+        const pollenRisk = wind < 3 && humidity > 60 ? 'high' : wind > 8 ? 'low' : 'moderate';
+        return {
+          level: pollenRisk,
+          advice: pollenRisk === 'high' 
+            ? 'High pollen day - consider antihistamines before going out'
+            : 'Moderate pollen levels - keep windows closed during peak hours',
+          tips: [
+            'Check local pollen forecast',
+            'Shower after outdoor activities', 
+            'Keep windows closed 5AM-10AM'
+          ]
+        };
+      
+      case 'asthma':
+        const airQuality = humidity > 80 ? 'poor' : temp < 5 || temp > 30 ? 'moderate' : 'good';
+        return {
+          level: airQuality === 'poor' ? 'high' : airQuality === 'moderate' ? 'moderate' : 'low',
+          advice: airQuality === 'poor'
+            ? 'High humidity may trigger symptoms - carry rescue inhaler'
+            : 'Good conditions for outdoor activities',
+          tips: [
+            'Warm up slowly in cold weather',
+            'Stay hydrated',
+            'Monitor air quality index'
+          ]
+        };
+      
+      case 'skin':
+        const uvRisk = temp > 20 ? 'high' : 'moderate';
+        return {
+          level: uvRisk,
+          advice: uvRisk === 'high'
+            ? 'Strong UV exposure expected - use SPF 30+ sunscreen'
+            : 'Moderate UV levels - SPF 15+ recommended',
+          tips: [
+            'Apply sunscreen 30 minutes before going out',
+            'Reapply every 2 hours',
+            'Seek shade during peak hours (10AM-4PM)'
+          ]
+        };
+      
+      default:
+        return {
+          level: 'low',
+          advice: 'Good conditions for outdoor activities',
+          tips: ['Stay hydrated', 'Listen to your body', 'Take breaks as needed']
+        };
     }
-
-    // Air quality recommendations
-    if (weatherData.airQuality === 'Poor') {
-      advice.push({
-        type: 'warning',
-        icon: Lungs,
-        title: 'Poor Air Quality',
-        message: 'Consider indoor activities. If you must go outside, limit intense exercise.',
-        severity: 'medium'
-      });
-    }
-
-    // Allergy considerations
-    if (healthProfile.allergies && weatherData.condition?.toLowerCase().includes('windy')) {
-      advice.push({
-        type: 'info',
-        icon: AlertTriangle,
-        title: 'Allergy Alert',
-        message: 'Windy conditions may increase pollen levels. Consider taking allergy medication.',
-        severity: 'low'
-      });
-    }
-
-    // Temperature recommendations
-    if (weatherData.temperature > 85) {
-      advice.push({
-        type: 'warning',
-        icon: Heart,
-        title: 'Heat Advisory',
-        message: 'Stay hydrated and take frequent breaks. Avoid prolonged sun exposure.',
-        severity: 'medium'
-      });
-    }
-
-    // Skin sensitivity
-    if (healthProfile.skinSensitivity === 'sensitive' && weatherData.uvIndex >= 3) {
-      advice.push({
-        type: 'info',
-        icon: Sun,
-        title: 'Skin Protection',
-        message: 'Your sensitive skin needs extra protection. Use SPF 50+ and seek shade.',
-        severity: 'low'
-      });
-    }
-
-    return advice;
   };
 
-  const advice = generateHealthAdvice();
+  const currentCondition = healthConditions.find(c => c.id === selectedCondition);
+  const advice = getHealthAdvice(selectedCondition);
+  const Icon = currentCondition?.icon || Heart;
 
-  if (subscriptionTier === 'Free') {
-    return (
-      <div className="bg-surface rounded-lg p-6 shadow-card">
-        <div className="text-center">
-          <Heart className="w-12 h-12 text-accent mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-text mb-2">Health & Wellness Insights</h3>
-          <p className="text-text/60 mb-4">
-            Get personalized health recommendations based on weather conditions
-          </p>
-          <button className="px-4 py-2 bg-accent text-black rounded-lg font-medium hover:bg-accent/90 transition-colors">
-            Upgrade to Wellness Plan
-          </button>
-        </div>
+  const getRiskColor = (level) => {
+    switch (level) {
+      case 'high': return 'text-red-400 bg-red-500/20';
+      case 'moderate': return 'text-yellow-400 bg-yellow-500/20';
+      case 'low': return 'text-green-400 bg-green-500/20';
+      default: return 'text-gray-400 bg-gray-500/20';
+    }
+  };
+
+  return (
+    <div className="space-y-4 lg:space-y-6">
+      {/* Header */}
+      <div className="text-center mb-6">
+        <h2 className="text-2xl lg:text-3xl font-bold text-white mb-2">Health & Wellness</h2>
+        <p className="text-white/70">Personalized health advice based on weather conditions</p>
       </div>
-    );
-  }
 
-  if (variant === 'recommendation') {
-    return (
-      <div className="bg-surface rounded-lg p-6 shadow-card">
-        <h3 className="text-lg font-semibold text-text mb-4">Health Recommendations</h3>
-        
-        {advice.length === 0 ? (
-          <div className="flex items-center space-x-3 p-4 bg-green-500/10 rounded-lg">
-            <CheckCircle className="w-5 h-5 text-green-400" />
-            <div>
-              <p className="text-green-300 font-medium">All Good!</p>
-              <p className="text-green-200 text-sm">Current conditions are favorable for your health profile.</p>
-            </div>
+      {/* Health Condition Selector */}
+      <WeatherCard>
+        <h3 className="text-white font-semibold mb-4">Health Conditions</h3>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {healthConditions.map((condition) => {
+            const ConditionIcon = condition.icon;
+            return (
+              <button
+                key={condition.id}
+                onClick={() => setSelectedCondition(condition.id)}
+                className={`flex flex-col items-center p-3 rounded-lg transition-all ${
+                  selectedCondition === condition.id
+                    ? 'bg-accent text-white'
+                    : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
+                }`}
+              >
+                <ConditionIcon className="w-6 h-6 mb-2" />
+                <span className="text-sm font-medium text-center">{condition.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </WeatherCard>
+
+      {/* Current Risk Assessment */}
+      <WeatherCard variant="current">
+        <div className="text-center mb-6">
+          <Icon className="w-16 h-16 mx-auto mb-4 text-white/80" />
+          <h3 className="text-xl font-semibold text-white mb-2">{currentCondition?.name}</h3>
+          
+          <div className={`inline-flex items-center px-4 py-2 rounded-lg ${getRiskColor(advice.level)}`}>
+            {advice.level === 'high' && <AlertTriangle className="w-4 h-4 mr-2" />}
+            {advice.level === 'low' && <Shield className="w-4 h-4 mr-2" />}
+            <span className="font-medium capitalize">{advice.level} Risk</span>
           </div>
-        ) : (
-          <div className="space-y-4">
-            {advice.map((item, index) => {
-              const IconComponent = item.icon;
-              const colorClasses = {
-                high: 'bg-red-500/10 border-red-500/20 text-red-300',
-                medium: 'bg-yellow-500/10 border-yellow-500/20 text-yellow-300',
-                low: 'bg-blue-500/10 border-blue-500/20 text-blue-300'
-              };
+        </div>
+        
+        <p className="text-white/80 text-center mb-4">{advice.advice}</p>
+      </WeatherCard>
+
+      {/* Health Tips */}
+      <WeatherCard>
+        <h4 className="text-white font-semibold mb-4">Today's Health Tips</h4>
+        <div className="space-y-3">
+          {advice.tips.map((tip, index) => (
+            <div key={index} className="flex items-start space-x-3 p-3 bg-white/5 rounded-lg">
+              <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-accent text-sm font-bold">{index + 1}</span>
+              </div>
+              <span className="text-white/80">{tip}</span>
+            </div>
+          ))}
+        </div>
+      </WeatherCard>
+
+      {/* Environmental Data */}
+      <WeatherCard>
+        <h4 className="text-white font-semibold mb-4">Environmental Conditions</h4>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="text-center p-3 bg-white/5 rounded-lg">
+            <p className="text-white/60 text-sm mb-1">Air Quality</p>
+            <p className="text-white font-semibold">Good</p>
+            <p className="text-green-400 text-xs">AQI: 45</p>
+          </div>
+          
+          <div className="text-center p-3 bg-white/5 rounded-lg">
+            <p className="text-white/60 text-sm mb-1">UV Index</p>
+            <p className="text-white font-semibold">5</p>
+            <p className="text-yellow-400 text-xs">Moderate</p>
+          </div>
+          
+          <div className="text-center p-3 bg-white/5 rounded-lg">
+            <p className="text-white/60 text-sm mb-1">Pollen</p>
+            <p className="text-white font-semibold">Medium</p>
+            <p className="text-yellow-400 text-xs">Tree: High</p>
+          </div>
+        </div>
+      </WeatherCard>
+
+      {/* Premium Feature Upsell */}
+      {userPreferences.subscriptionTier !== 'wellness' && (
+        <WeatherCard>
+          <div className="text-center py-4">
+            <h4 className="text-white font-semibold mb-2">
+              {userPreferences.subscriptionTier === 'free' 
+                ? 'Unlock Advanced Health Insights' 
+                : 'Upgrade to Wellness Plan'}
+            </h4>
+            <p className="text-white/60 mb-4">
+              Get personalized health alerts and detailed environmental tracking
+            </p>
+            <button
+              onClick={onUpgradeClick}
+              className="px-6 py-2 bg-accent text-white rounded-lg hover:bg-accent/90 transition-colors"
+            >
+              {userPreferences.subscriptionTier === 'free' ? 'Upgrade Now' : 'Upgrade to Wellness'}
+            </button>
+          </div>
+        </WeatherCard>
+      )}
+
+      {/* Weekly Health Forecast */}
+      {userPreferences.subscriptionTier === 'wellness' && (
+        <WeatherCard>
+          <h4 className="text-white font-semibold mb-4">Weekly {currentCondition?.name} Forecast</h4>
+          <div className="space-y-3">
+            {['Today', 'Tomorrow', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day, index) => {
+              const riskLevels = ['low', 'low', 'moderate', 'high', 'moderate', 'low', 'low'];
+              const currentRisk = riskLevels[index];
               
               return (
-                <div key={index} className={`p-4 rounded-lg border ${colorClasses[item.severity]}`}>
-                  <div className="flex items-start space-x-3">
-                    <IconComponent className="w-5 h-5 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium">{item.title}</h4>
-                      <p className="text-sm mt-1 opacity-90">{item.message}</p>
-                    </div>
+                <div key={day} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                  <span className="text-white/80">{day}</span>
+                  <div className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(currentRisk)}`}>
+                    {currentRisk} risk
                   </div>
                 </div>
               );
             })}
           </div>
-        )}
-      </div>
-    );
-  }
-
-  if (variant === 'insight') {
-    return (
-      <div className="bg-surface rounded-lg p-6 shadow-card">
-        <h3 className="text-lg font-semibold text-text mb-4">Health Insights</h3>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 bg-primary/10 rounded-lg">
-            <div className="flex items-center space-x-2 mb-2">
-              <Sun className="w-4 h-4 text-accent" />
-              <span className="text-sm font-medium text-text">UV Exposure</span>
-            </div>
-            <p className="text-2xl font-bold text-text">{weatherData?.uvIndex || 0}</p>
-            <p className="text-sm text-text/60">
-              {weatherData?.uvIndex >= 6 ? 'High risk' : 'Low to moderate'}
-            </p>
-          </div>
-          
-          <div className="p-4 bg-primary/10 rounded-lg">
-            <div className="flex items-center space-x-2 mb-2">
-              <Lungs className="w-4 h-4 text-accent" />
-              <span className="text-sm font-medium text-text">Air Quality</span>
-            </div>
-            <p className="text-lg font-bold text-text">{weatherData?.airQuality || 'Good'}</p>
-            <p className="text-sm text-text/60">Suitable for outdoor activities</p>
-          </div>
-        </div>
-        
-        <div className="mt-4 p-4 bg-accent/10 rounded-lg">
-          <h4 className="text-sm font-medium text-accent mb-2">Your Health Profile</h4>
-          <div className="flex flex-wrap gap-2">
-            <span className="px-2 py-1 bg-surface text-text/80 text-xs rounded">
-              Allergies: {healthProfile.allergies ? 'Yes' : 'No'}
-            </span>
-            <span className="px-2 py-1 bg-surface text-text/80 text-xs rounded">
-              Skin: {healthProfile.skinSensitivity}
-            </span>
-            <span className="px-2 py-1 bg-surface text-text/80 text-xs rounded">
-              Respiratory: {healthProfile.respiratoryIssues ? 'Sensitive' : 'Normal'}
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+        </WeatherCard>
+      )}
+    </div>
+  );
 }

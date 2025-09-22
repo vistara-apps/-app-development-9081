@@ -1,135 +1,77 @@
-import { useState } from 'react';
-import { Menu, X, Settings, Bell, User } from 'lucide-react';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { useUserStore } from '../store/userStore';
-import NotificationBell from './NotificationBell';
+import React from 'react';
+import { Cloud, Activity, Heart, Settings, Bell } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
-export default function AppShell({ children, variant = 'default' }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { subscriptionTier } = useUserStore();
-
-  const navigation = [
-    { name: 'Dashboard', href: '#dashboard', current: true },
-    { name: 'Locations', href: '#locations', current: false },
-    { name: 'Activities', href: '#activities', current: false },
-    { name: 'Health', href: '#health', current: false, premium: true },
-    { name: 'Settings', href: '#settings', current: false },
+export function AppShell({ children, currentView, onViewChange, userPreferences, onUpgradeClick }) {
+  const navItems = [
+    { id: 'dashboard', icon: Cloud, label: 'Weather' },
+    { id: 'activities', icon: Activity, label: 'Activities' },
+    { id: 'health', icon: Heart, label: 'Health' },
+    { id: 'settings', icon: Settings, label: 'Settings' },
   ];
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Mobile sidebar */}
-      <div className={`fixed inset-0 z-50 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
-        <div className="fixed inset-0 bg-black bg-opacity-50" onClick={() => setSidebarOpen(false)} />
-        <div className="fixed left-0 top-0 h-full w-64 bg-surface shadow-xl">
-          <div className="flex items-center justify-between p-4 border-b border-primary/20">
-            <h2 className="text-lg font-semibold text-text">Menu</h2>
-            <button onClick={() => setSidebarOpen(false)} className="text-text/60 hover:text-text">
-              <X className="w-5 h-5" />
+    <div className="min-h-screen flex flex-col max-w-6xl mx-auto">
+      {/* Header */}
+      <header className="flex items-center justify-between p-4 lg:p-6">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-white/20 flex items-center justify-center">
+            <Cloud className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-lg lg:text-xl font-bold text-white">Atmosphere Pulse</h1>
+            <p className="text-xs lg:text-sm text-white/80 capitalize">
+              {userPreferences.subscriptionTier || 'free'} plan
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          <NotificationBell count={2} />
+          {userPreferences.subscriptionTier === 'free' && (
+            <button
+              onClick={onUpgradeClick}
+              className="px-3 py-1.5 lg:px-4 lg:py-2 bg-accent text-white text-xs lg:text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors"
+            >
+              Upgrade
             </button>
-          </div>
-          <nav className="p-4 space-y-2">
-            {navigation.map((item) => (
-              <a
-                key={item.name}
-                href={item.href}
-                className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  item.current
-                    ? 'bg-primary text-white'
-                    : 'text-text/80 hover:bg-primary/20 hover:text-text'
-                } ${
-                  item.premium && subscriptionTier === 'Free'
-                    ? 'opacity-50 cursor-not-allowed'
-                    : ''
-                }`}
-                onClick={(e) => {
-                  if (item.premium && subscriptionTier === 'Free') {
-                    e.preventDefault();
-                  }
-                }}
-              >
-                {item.name}
-                {item.premium && subscriptionTier === 'Free' && (
-                  <span className="ml-2 px-1.5 py-0.5 text-xs bg-accent rounded text-black">Pro</span>
-                )}
-              </a>
-            ))}
-          </nav>
+          )}
         </div>
-      </div>
+      </header>
 
-      {/* Desktop sidebar */}
-      {variant === 'sidebar' && (
-        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:block bg-surface border-r border-primary/20">
-          <div className="p-4">
-            <h1 className="text-xl font-bold text-text">Atmosphere Pulse</h1>
-          </div>
-          <nav className="p-4 space-y-2">
-            {navigation.map((item) => (
-              <a
-                key={item.name}
-                href={item.href}
-                className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  item.current
-                    ? 'bg-primary text-white'
-                    : 'text-text/80 hover:bg-primary/20 hover:text-text'
-                } ${
-                  item.premium && subscriptionTier === 'Free'
-                    ? 'opacity-50 cursor-not-allowed'
-                    : ''
-                }`}
-              >
-                {item.name}
-                {item.premium && subscriptionTier === 'Free' && (
-                  <span className="ml-2 px-1.5 py-0.5 text-xs bg-accent rounded text-black">Pro</span>
-                )}
-              </a>
-            ))}
-          </nav>
-        </div>
-      )}
+      {/* Main Content */}
+      <main className="flex-1 px-4 lg:px-6 pb-20 lg:pb-6">
+        {children}
+      </main>
 
-      {/* Main content */}
-      <div className={variant === 'sidebar' ? 'lg:ml-64' : ''}>
-        {/* Top header */}
-        <header className="bg-surface/80 backdrop-blur-sm border-b border-primary/20 sticky top-0 z-40">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
-              <div className="flex items-center">
-                <button
-                  className="lg:hidden text-text/60 hover:text-text mr-3"
-                  onClick={() => setSidebarOpen(true)}
-                >
-                  <Menu className="w-6 h-6" />
-                </button>
-                <h1 className="text-xl font-bold text-text lg:hidden">Atmosphere Pulse</h1>
-                {variant !== 'sidebar' && (
-                  <h1 className="hidden lg:block text-xl font-bold text-text">Atmosphere Pulse</h1>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <NotificationBell variant="withBadge" />
-                <ConnectButton />
-                <div className="text-sm">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${
-                    subscriptionTier === 'Free' ? 'bg-gray-600 text-white' :
-                    subscriptionTier === 'Active' ? 'bg-accent text-black' :
-                    'bg-purple-600 text-white'
-                  }`}>
-                    {subscriptionTier}
-                  </span>
-                </div>
-              </div>
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 lg:static lg:mt-4">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6">
+          <div className="glass-effect rounded-t-2xl lg:rounded-2xl p-4">
+            <div className="flex justify-around">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentView === item.id;
+                
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onViewChange(item.id)}
+                    className={`flex flex-col items-center space-y-1 p-2 rounded-lg transition-all ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 lg:w-6 lg:h-6" />
+                    <span className="text-xs font-medium">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </header>
-
-        {/* Page content */}
-        <main className="min-h-screen">
-          {children}
-        </main>
-      </div>
+        </div>
+      </nav>
     </div>
   );
 }
